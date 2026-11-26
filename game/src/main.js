@@ -18,7 +18,11 @@ const STEP = 1 / 60;
 
 export class SunsetMailGame {
   constructor() {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    // preserveDrawingBuffer: the screenshot path renders a single frame and
+    // the headless capture reads the canvas back later — without this the
+    // drawing buffer is cleared after the first composite and shots come out
+    // blank (the HUD is DOM, so it survives; the 3D scene does not).
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     document.getElementById('game-canvas').appendChild(this.renderer.domElement);
@@ -50,7 +54,9 @@ export class SunsetMailGame {
   setScreen(name) {
     this.screen = name;
     for (const s of ['title', 'flying', 'paused', 'won', 'lost']) {
-      document.getElementById(`screen-${s}`).classList.toggle('hidden', s !== name);
+      // 'flying' has no overlay div of its own — the HUD is the screen.
+      const el = document.getElementById(`screen-${s}`);
+      if (el) el.classList.toggle('hidden', s !== name);
     }
     document.getElementById('hud').classList.toggle('hidden', name !== 'flying');
     document.getElementById('goal-arrow').classList.toggle('hidden', name !== 'flying');
@@ -275,8 +281,16 @@ const params = new URLSearchParams(location.search);
 const game = new SunsetMailGame();
 const shot = params.get('shot');
 if (shot) {
-  // Screenshot mode: stage deterministically, render once, stop the loop.
+  // Screenshot mode: stage deterministically, render, then keep re-rendering
+  // the staged frame every animation frame. A single render can be lost — a
+  // later canvas resize clears the drawing buffer, and a headless capture can
+  // miss a one-off present — while a live loop always presents a fresh frame.
   game.stageForShot(shot);
+  const holdFrame = () => {
+    game.renderer.render(game.scene, game.camera);
+    requestAnimationFrame(holdFrame);
+  };
+  requestAnimationFrame(holdFrame);
 } else {
   game.setScreen('title');
   requestAnimationFrame((t) => game.frame(t));

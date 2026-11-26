@@ -11,6 +11,9 @@ const STEP = 1 / 60;
 function flySeconds(game, seconds, missionId) {
   const def = MISSIONS[missionId];
   for (let i = 0; i < seconds / STEP; i += 1) {
+    // game.elapsed advances with the sim so the wind varies and the HUD clock
+    // shows real flight time (a staged shot reading 00:00 looks unstarted).
+    game.elapsed += STEP;
     const target = steerTarget(game.mission, game.flight);
     const input = autopilotControl(game.flight, target, STEP, game.windVector());
     const ev = stepFlight(game.flight, input, STEP, game.windVector());
@@ -39,6 +42,7 @@ export function stageShot(name, game) {
     // Fly until 2 rings are banked, then keep flying toward ring 3.
     let guard = 0;
     while (game.mission.ringsPassed < 2 && guard < 60 * 120) {
+      game.elapsed += STEP;
       const target = steerTarget(game.mission, game.flight);
       const input = autopilotControl(game.flight, target, STEP, game.windVector());
       const ev = stepFlight(game.flight, input, STEP, game.windVector());
@@ -56,6 +60,7 @@ export function stageShot(name, game) {
     // Bank every ring, then ride the glideslope until the wheels are 12 m up.
     let guard = 0;
     while (game.mission.ringsPassed < game.mission.ringsTotal && guard < 60 * 300) {
+      game.elapsed += STEP;
       const target = steerTarget(game.mission, game.flight);
       const input = autopilotControl(game.flight, target, STEP, game.windVector());
       const ev = stepFlight(game.flight, input, STEP, game.windVector());
@@ -65,6 +70,7 @@ export function stageShot(name, game) {
     }
     guard = 0;
     while (guard < 60 * 60) {
+      game.elapsed += STEP;
       const target = steerTarget(game.mission, game.flight);
       const input = autopilotControl(game.flight, target, STEP, game.windVector());
       const ev = stepFlight(game.flight, input, STEP, game.windVector());
@@ -82,6 +88,7 @@ export function stageShot(name, game) {
   game.setScreen('flying');
   let guard = 0;
   while (game.mission.ringsPassed < 3 && guard < 60 * 180) {
+    game.elapsed += STEP;
     const target = steerTarget(game.mission, game.flight);
     const input = autopilotControl(game.flight, target, STEP, game.windVector());
     const ev = stepFlight(game.flight, input, STEP, game.windVector());
